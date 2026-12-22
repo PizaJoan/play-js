@@ -4,6 +4,7 @@ use eframe::egui::{
     Color32, Context, CornerRadius, FontFamily, FontId, IconData, Margin, Shadow, Stroke, Style,
     TextStyle, Theme, Visuals, style::ScrollStyle, vec2,
 };
+use eframe::icon_data::from_png_bytes;
 use rust_runjs::output::{Atom, SpanKind};
 
 use super::highlight::Token;
@@ -213,29 +214,9 @@ fn apply(style: &mut Style, theme: Theme, palette: &Palette, font_size: f32) {
     widgets.active.bg_stroke.width = 2.0;
 }
 
-/// An equals sign on slate: code on one side, its value on the other.
+/// The icon of the window. The Windows program gets its own in `build.rs`.
 pub fn icon() -> IconData {
-    const SIZE: usize = 64;
-    const RADIUS: f32 = 13.0;
-
-    let mut rgba = Vec::with_capacity(SIZE * SIZE * 4);
-    for y in 0..SIZE {
-        for x in 0..SIZE {
-            let corner = |at: usize| {
-                let from_centre = (at as f32 + 0.5 - SIZE as f32 / 2.0).abs();
-                (from_centre - (SIZE as f32 / 2.0 - RADIUS)).max(0.0)
-            };
-            let edge = (RADIUS + 0.5 - corner(x).hypot(corner(y))).clamp(0.0, 1.0);
-            let bar = (14..50).contains(&x) && ((20..28).contains(&y) || (36..44).contains(&y));
-            let [r, g, b, _] = if bar { DARK.accent } else { DARK.raised }.to_array();
-            rgba.extend([r, g, b, (edge * 255.0) as u8]);
-        }
-    }
-    IconData {
-        rgba,
-        width: SIZE as u32,
-        height: SIZE as u32,
-    }
+    from_png_bytes(include_bytes!("../../assets/icon.png")).expect("the icon is a PNG")
 }
 
 #[cfg(test)]
@@ -257,6 +238,12 @@ mod tests {
     fn contrast(a: Color32, b: Color32) -> f64 {
         let (a, b) = (luminance(a) + 0.05, luminance(b) + 0.05);
         a.max(b) / a.min(b)
+    }
+
+    #[test]
+    fn the_icon_loads() {
+        let icon = icon();
+        assert_eq!((icon.width, icon.height), (256, 256));
     }
 
     #[test]

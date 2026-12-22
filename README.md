@@ -19,6 +19,10 @@ This command checks the formatting, runs Clippy, and runs the tests:
 
 	docker build --target test .
 
+The icon is `assets/icon.svg`. After you change it, this command makes `icon.png` and `icon.ico` again:
+
+	docker build --target icon --output assets .
+
 ## What it does
 
 - Runs your code 250 ms after you stop typing. **Settings** can turn this off.
@@ -64,4 +68,6 @@ TypeScript types are removed, not checked.
 | `src/prelude.js` | `console`, the timers, `fetch`, and `structuredClone` |
 | `src/output.rs` | The values that a script sends to the window |
 | `src/ui/` | The window, with egui |
+| `assets/` | The icon. [Ferris](https://rustacean.net) is by Karen Rustad Tölva (CC0) |
+| `build.rs` | Puts the icon in the Windows program |
 | `tests/playground.rs` | JavaScript in, results out |
