@@ -1,27 +1,28 @@
 # rust-runjs
 
-A desktop JavaScript and TypeScript playground for Windows and Linux. You type code, and the value of each line appears next to it.
+A desktop JavaScript and TypeScript playground for Windows and Linux. You type code, and the value of each line appears below it or next to it.
 
 It is an independent project inspired by [RunJS](https://runjs.app). It shares no code with RunJS and is not affiliated with it.
 
 ## Build it
 
-You need Docker. This command builds both programs into `dist`:
+You need Docker, and Git Bash if you are on Windows. Each script builds one program:
 
-	docker build --output dist .
+	scripts/build-linux.sh      # dist/linux/rust-runjs
+	scripts/build-windows.sh    # dist/windows/rust-runjs.exe
 
-- `dist/linux/rust-runjs` needs glibc 2.35 or later, OpenGL, and the CA certificates of the system for `https`.
-- `dist/windows/rust-runjs.exe` is not signed, so antivirus software may quarantine it.
+- The Linux program needs glibc 2.35 or later, `libxkbcommon-x11`, a driver for Vulkan or OpenGL, and the CA certificates of the system for `https`. It works on Wayland and X11.
+- The Windows program is not signed, so antivirus software may quarantine it.
 
-On Linux with Rust 1.98 or later and a C compiler, `cargo run --release` also works.
+On Linux with Rust 1.98 or later, a C compiler, and the `-dev` packages that `docker/linux.Dockerfile` installs, `cargo run --release` also works.
 
 This command checks the formatting, runs Clippy, and runs the tests:
 
-	docker build --target test .
+	docker build --file docker/linux.Dockerfile --target test .
 
 The icon is `assets/icon.svg`. After you change it, this command makes `icon.png` and `icon.ico` again:
 
-	docker build --target icon --output assets .
+	docker build --file docker/icon.Dockerfile --output assets .
 
 ## What it does
 
@@ -32,9 +33,27 @@ The icon is `assets/icon.svg`. After you change it, this command makes `icon.png
 - Keeps your tabs, unsaved text, and settings after a restart.
 - Opens the files you name on the command line.
 
-**Settings** (`Ctrl+,`) lists the keyboard shortcuts.
+`Ctrl+K` finds open code, commands, and themes by name. **Settings** (`Ctrl+,`) lists the keyboard shortcuts.
 
 To keep the state in a file of your choice, set `RUST_RUNJS_STATE` to its path.
+
+## Change how it looks
+
+**Settings** > **Appearance** has the themes, the code font, the text size, the line spacing, and the corners. `Ctrl+J` moves the results between the bottom and the right side.
+
+- Light themes: Tile and Coral.
+- Dark themes: Basalt, Harbor, Slate, and Contrast. Each of them can take its code colours from Dracula, Nord, Tokyo Night, Catppuccin Mocha, One Dark, Gruvbox, Rosé Pine, or Night Owl.
+
+To make your own theme, choose the one that is closest and press **Copy the current theme to a file**. The app uses the copy from then on, and shows your changes when you save the file:
+
+	{
+	  "name": "Midnight",
+	  "base": "Basalt",
+	  "colors": { "sheet": "#10131A", "accent": "#7FD1FF" },
+	  "syntax": { "keyword": "#C79BFF" }
+	}
+
+`base` is one of the themes above, and it decides whether yours is light or dark. A colour that you leave out comes from the base. The files are in `~/.local/share/rust-runjs/themes` on Linux and in `%APPDATA%\rust-runjs\data\themes` on Windows.
 
 ## Requests run again when you edit
 
@@ -67,7 +86,8 @@ TypeScript types are removed, not checked.
 | `src/fetch.rs` | Sends one HTTP request, with ureq |
 | `src/prelude.js` | `console`, the timers, `fetch`, and `structuredClone` |
 | `src/output.rs` | The values that a script sends to the window |
-| `src/ui/` | The window, with egui |
-| `assets/` | The icon. [Ferris](https://rustacean.net) is by Karen Rustad Tölva (CC0) |
+| `src/ui/` | The window, with [gpui-kit](https://crates.io/crates/gpui-kit) |
+| `assets/` | The icon and the fonts. [Ferris](https://rustacean.net) is by Karen Rustad Tölva (CC0). Red Hat Mono and Red Hat Text are under the [Open Font License](assets/fonts/OFL.txt) |
 | `build.rs` | Puts the icon in the Windows program |
+| `docker/`, `scripts/` | Build the programs |
 | `tests/playground.rs` | JavaScript in, results out |

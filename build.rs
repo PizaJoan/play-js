@@ -1,4 +1,4 @@
-//! Puts the icon in the Windows program. `ui::icon` is the one in the window.
+//! Puts the icon in the Windows program. `ui::look::icon` is the one in the window.
 
 fn main() -> std::io::Result<()> {
     println!("cargo::rerun-if-changed=assets/icon.ico");

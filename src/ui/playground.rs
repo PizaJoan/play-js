@@ -9,6 +9,9 @@ use super::results::Results;
 /// How long to wait after the last edit before running.
 const PAUSE: Duration = Duration::from_millis(250);
 
+/// A run that takes longer than this is worth showing as one.
+pub const SHORT_RUN: Duration = Duration::from_millis(150);
+
 pub enum RunState {
     NeverRan,
     Running {
@@ -27,6 +30,7 @@ pub struct Playground {
     pub state: RunState,
     pub results: Results,
     last_run: Option<(String, Options)>,
+    last_start: Option<Instant>,
     last_change: Option<Instant>,
 }
 
@@ -36,12 +40,19 @@ impl Playground {
             state: RunState::NeverRan,
             results: Results::default(),
             last_run: None,
+            last_start: None,
             last_change: None,
         }
     }
 
     pub fn is_running(&self) -> bool {
         matches!(self.state, RunState::Running { .. })
+    }
+
+    /// Running, and maybe done in a moment.
+    pub fn just_started(&self) -> bool {
+        let started = self.last_start.filter(|_| self.is_running());
+        started.is_some_and(|started| started.elapsed() < SHORT_RUN)
     }
 
     pub fn changed(&mut self) {
@@ -62,6 +73,7 @@ impl Playground {
 
     pub fn start(&mut self, source: &str, options: Options, wake: impl Fn() + Send + 'static) {
         self.last_run = Some((source.to_owned(), options.clone()));
+        self.last_start = Some(Instant::now());
         self.state = RunState::Running {
             run: Run::start(source.to_owned(), options, wake),
             answered: false,

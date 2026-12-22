@@ -374,28 +374,20 @@ pub fn column_widths(
     widths.into_iter().map(|width| width.min(limit)).collect()
 }
 
-/// Where a row goes, measured from the top of the results.
-#[derive(Debug, Clone, Copy, PartialEq)]
+/// Where a row goes, in lines from the top of the results.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Placed {
     pub row: usize,
-    pub top: f32,
-}
-
-/// One row after the other.
-pub fn in_order(heights: impl Iterator<Item = f32>) -> Vec<Placed> {
-    let mut next = 0.0;
-    let place = |(row, height)| {
-        let top = next;
-        next += height;
-        Placed { row, top }
-    };
-    heights.enumerate().map(place).collect()
+    pub top: usize,
 }
 
 /// Each row at the height of its source line, or right below the rows before it when those reach
 /// further down. Rows of the same line keep their order. A row without a line stays with the row
 /// it came after.
-pub fn beside_code(rows: &[(Option<u32>, f32)], line_tops: &[f32]) -> Vec<Placed> {
+///
+/// `rows` are the source line and the height of each, and `line_tops` is where each source line
+/// starts.
+pub fn beside_code(rows: &[(Option<u32>, usize)], line_tops: &[usize]) -> Vec<Placed> {
     let mut line = 1;
     let mut order: Vec<(u32, usize)> = Vec::with_capacity(rows.len());
     for (row, (at, _)) in rows.iter().enumerate() {
@@ -404,7 +396,7 @@ pub fn beside_code(rows: &[(Option<u32>, f32)], line_tops: &[f32]) -> Vec<Placed
     }
     order.sort();
 
-    let mut next: f32 = 0.0;
+    let mut next = 0;
     let place = |(line, row): (u32, usize)| {
         let index = (line as usize).clamp(1, line_tops.len().max(1)) - 1;
         let top = next.max(line_tops.get(index).copied().unwrap_or_default());
@@ -595,32 +587,18 @@ mod tests {
         assert_eq!(widths(1.0), [5.0, 5.0]);
     }
 
-    fn tops(placed: Vec<Placed>) -> Vec<(usize, f32)> {
-        placed.into_iter().map(|p| (p.row, p.top)).collect()
-    }
-
-    #[test]
-    fn rows_stack_in_order() {
-        assert_eq!(
-            tops(in_order([1.0, 3.0, 1.0].into_iter())),
-            [(0, 0.0), (1, 1.0), (2, 4.0)]
-        );
-    }
-
     #[test]
     fn rows_sit_beside_their_line_and_push_down_the_rest() {
-        let lines = [0.0, 1.0, 2.0, 3.0, 4.0];
         let rows = [
-            (Some(5), 1.0),
-            (Some(2), 3.0),
-            (Some(3), 1.0),
-            (Some(2), 1.0),
-            (None, 1.0),
-            (Some(99), 1.0),
+            (Some(5), 1),
+            (Some(2), 3),
+            (Some(3), 1),
+            (Some(2), 1),
+            (None, 1),
+            (Some(99), 1),
         ];
-        assert_eq!(
-            tops(beside_code(&rows, &lines)),
-            [(1, 1.0), (3, 4.0), (4, 5.0), (2, 6.0), (0, 7.0), (5, 8.0)]
-        );
+        let placed = beside_code(&rows, &[0, 1, 2, 3, 4]);
+        let tops: Vec<_> = placed.into_iter().map(|p| (p.row, p.top)).collect();
+        assert_eq!(tops, [(1, 1), (3, 4), (4, 5), (2, 6), (0, 7), (5, 8)]);
     }
 }

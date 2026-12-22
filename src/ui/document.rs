@@ -8,7 +8,7 @@ use rust_runjs::compile::Language;
 
 use super::session::{SavedOrigin, SavedTab};
 
-pub const SAMPLE: &str = r#"// Values show up on the right as you type.
+pub const SAMPLE: &str = r#"// Values show up as you type.
 const langs = [
   { name: "JavaScript", born: 1995 },
   { name: "TypeScript", born: 2012 },

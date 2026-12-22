@@ -1,10 +1,9 @@
-//! The open tabs. There is always at least one.
+//! The open tabs, scratches before files. There is always at least one.
 
 use std::io;
 use std::path::PathBuf;
 
 use super::document::{Document, Origin, SAMPLE};
-use super::editor::Editor;
 use super::playground::Playground;
 use super::session::SavedTab;
 
@@ -13,7 +12,6 @@ pub type TabId = u64;
 pub struct Tab {
     pub id: TabId,
     pub document: Document,
-    pub editor: Editor,
     pub playground: Playground,
 }
 
@@ -79,13 +77,20 @@ impl Tabs {
     fn add(&mut self, document: Document) {
         let id = self.next_id;
         self.next_id += 1;
-        self.active = self.list.len();
         self.list.push(Tab {
             id,
             document,
-            editor: Editor::new(id),
             playground: Playground::new(),
         });
+        self.arrange();
+        self.select_id(id);
+    }
+
+    /// Call it when a scratch may have become a file. The same tab stays active.
+    pub fn arrange(&mut self) {
+        let active = self.list[self.active].id;
+        self.list.sort_by_key(|tab| tab.document.path().is_some());
+        self.select_id(active);
     }
 
     pub fn add_scratch(&mut self, text: &str) {
@@ -211,7 +216,28 @@ mod tests {
 
         tabs.add_scratch("");
         assert!(tabs.open(vec![path.clone()]).is_empty());
-        assert_eq!((tabs.iter().count(), tabs.active_index()), (2, 0));
+        assert_eq!(tabs.iter().count(), 2);
+        assert_eq!(tabs.active().document.path(), Some(path.as_path()));
+        std::fs::remove_file(path).unwrap();
+    }
+
+    #[test]
+    fn scratches_come_before_files() {
+        let path = std::env::temp_dir().join(format!("rust-runjs-{}-order.js", std::process::id()));
+        std::fs::write(&path, "1").unwrap();
+        let (mut tabs, _) = Tabs::first_launch(vec![path.clone()]);
+        tabs.add_scratch("a");
+        tabs.add_scratch("b");
+        let titles =
+            |tabs: &Tabs| -> Vec<_> { tabs.iter().map(|tab| tab.document.title()).collect() };
+        let name = path.file_name().unwrap().to_str().unwrap();
+        assert_eq!(titles(&tabs), ["Untitled 1", "Untitled 2", name]);
+
+        tabs.select(0);
+        tabs.active_mut().document.save_as(path.clone()).unwrap();
+        tabs.arrange();
+        assert_eq!(titles(&tabs), ["Untitled 2", name, name]);
+        assert_eq!(tabs.active().document.text, "a");
         std::fs::remove_file(path).unwrap();
     }
 
