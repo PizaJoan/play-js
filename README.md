@@ -6,10 +6,14 @@ It is an independent project inspired by [RunJS](https://runjs.app). It shares n
 
 ## Build it
 
-You need Docker, and Git Bash if you are on Windows. Each script builds one program:
+You need Docker. Each script builds one program:
 
-	scripts/build-linux.sh      # dist/linux/rust-runjs
-	scripts/build-windows.sh    # dist/windows/rust-runjs.exe
+	scripts/build-linux.sh       # dist/linux/rust-runjs
+	scripts\build-windows.bat    # dist\windows\rust-runjs.exe
+
+On Windows, run `build-linux.sh` in Git Bash. On Linux, build the Windows program with this command:
+
+	docker build --file docker/windows.Dockerfile --output dist/windows .
 
 - The Linux program needs glibc 2.35 or later, `libxkbcommon-x11`, a driver for Vulkan or OpenGL, and the CA certificates of the system for `https`. It works on Wayland and X11.
 - The Windows program is not signed, so antivirus software may quarantine it.

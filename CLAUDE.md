@@ -11,9 +11,9 @@ Docker is enough. You do not need Rust on the host.
 	# Formatting, Clippy, and all tests. Run this before you call a change done.
 	docker build --file docker/linux.Dockerfile --target test .
 
-	# The programs, into dist/
+	# The programs, into dist/. The first needs Git Bash on Windows, the second only runs on Windows.
 	scripts/build-linux.sh
-	scripts/build-windows.sh
+	scripts\build-windows.bat
 
 	# Faster while you work. Build the image again after you change Cargo.toml or linux.Dockerfile.
 	docker build --file docker/linux.Dockerfile --target base -t rust-runjs-dev .
